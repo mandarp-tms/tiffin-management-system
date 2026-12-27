@@ -132,7 +132,8 @@ const BillPaymentPage = () => {
 
     const upiId = centerConfig?.upiId || 'annapurnatiffins@okhdfcbank'
     const payeeName = centerConfig?.payeeName || centerConfig?.centerName || 'Tiffin Center'
-    const noteText = `Tiffin_${submitYear}-${String(submitMonth).padStart(2, '0')}_User${userId}`
+    const userName = currentUser?.name?.trim() || 'Customer'
+    const noteText = `Tiffin_${submitYear}-${String(submitMonth).padStart(2, '0')}_${userName}`
     const upiUri = buildUpiUri({ upiId, payeeName, amount: effectivePayAmount, note: noteText })
     const qrCodeUrl = buildQrCodeUrl(upiUri)
 
