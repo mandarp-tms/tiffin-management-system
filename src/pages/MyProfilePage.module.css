@@ -1,0 +1,490 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    max-width: 720px;
+    width: 100%;
+    padding-bottom: 1.5rem;
+}
+
+.headerRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 4px 0 16px;
+}
+
+.title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.card {
+    background: var(--surface-card, #ffffff);
+    border: 1px solid var(--surface-border, #e3e8ee);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+/* Identity header */
+.identityHeader {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+    flex-wrap: wrap;
+}
+
+.avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #d5f0e8;
+    color: #0b5f4b;
+    font-weight: 700;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.identityMeta {
+    flex: 1;
+    min-width: 160px;
+    line-height: 1.3;
+}
+
+.centerName {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-color, #111827);
+    word-break: break-word;
+}
+
+.centerPhone {
+    font-size: 13px;
+    color: var(--text-color-secondary, #5b6676);
+    margin-top: 2px;
+}
+
+/* Tabs */
+.tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--surface-border, #e3e8ee);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.tabBtn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: #4b5563;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.tabBtn:hover {
+    color: #0b7a60;
+}
+
+.tabBtnActive {
+    font-weight: 600;
+    color: #0b7a60;
+    border-bottom-color: #14a37f;
+}
+
+/* View body */
+.viewBody {
+    padding: 8px 24px 24px;
+}
+
+.sectionTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0 0;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.sectionSubtitle {
+    font-size: 13px;
+    color: var(--text-color-secondary, #5b6676);
+}
+
+.fieldRow {
+    padding: 16px 0;
+    border-bottom: 1px solid #eef1f4;
+}
+
+.fieldRowLast {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.fieldRowBeforePreview {
+    border-bottom: 0;
+}
+
+.readLabel {
+    font-size: 12px;
+    color: var(--text-color-secondary, #5b6676);
+    margin-bottom: 4px;
+}
+
+.readValue {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-color, #1f2937);
+    word-break: break-word;
+}
+
+/* UPI preview card */
+.upiPreview {
+    margin-top: 8px;
+    border: 1px dashed #b8c4cf;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #fafcfd;
+}
+
+.upiIconBox {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #e8f7f3;
+    color: #0b7a60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.upiPreviewText {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.upiPreviewLabel {
+    font-size: 12px;
+    color: var(--text-color-secondary, #5b6676);
+}
+
+.upiPreviewName {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-color, #111827);
+    word-break: break-word;
+}
+
+.upiPreviewId {
+    font-size: 13px;
+    color: #4b5563;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+.activeBadge {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0b6b54;
+    background: #dff4ec;
+    border-radius: 999px;
+    padding: 4px 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.inactiveBadge {
+    font-size: 12px;
+    font-weight: 600;
+    color: #8a5200;
+    background: #fdf1dc;
+    border-radius: 999px;
+    padding: 4px 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Edit form */
+.editForm {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.editHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.unsavedBadge {
+    font-size: 12px;
+    font-weight: 600;
+    color: #8a5200;
+    background: #fdf1dc;
+    border-radius: 999px;
+    padding: 4px 10px;
+    white-space: nowrap;
+}
+
+.fieldGroup {
+    display: flex;
+    flex-direction: column;
+}
+
+.fieldLabel {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-color, #1f2937);
+    margin-bottom: 6px;
+}
+
+.phoneRow {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.phonePrefix {
+    height: 42px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    border: 1px solid var(--surface-border, #cfd8e0);
+    border-radius: 8px;
+    background: #f3f6f8;
+    font-size: 14px;
+    color: #374151;
+    flex-shrink: 0;
+}
+
+.phoneInputWrap {
+    flex: 1;
+    min-width: 0;
+}
+
+.hint {
+    font-size: 12px;
+    color: var(--text-color-secondary, #5b6676);
+    margin-top: 6px;
+}
+
+.formFooter {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    border-top: 1px solid #eef1f4;
+    padding-top: 20px;
+    margin-top: 4px;
+}
+
+/* Loading & Error states */
+.stateCard {
+    background: var(--surface-card, #ffffff);
+    border: 1px solid var(--surface-border, #e3e8ee);
+    border-radius: 16px;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    color: var(--text-color-secondary, #5b6676);
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.errorText {
+    color: #a32d2d;
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    .page {
+        max-width: 100%;
+    }
+
+    .card,
+    .stateCard {
+        border-radius: 12px;
+    }
+
+    .headerRow {
+        margin: 0 0 12px;
+    }
+}
+
+@media (max-width: 520px) {
+    .page {
+        padding-bottom: 1rem;
+    }
+
+    .identityHeader {
+        padding: 16px;
+        gap: 12px;
+        flex-wrap: nowrap;
+    }
+
+    .avatar {
+        width: 52px;
+        height: 52px;
+        font-size: 18px;
+    }
+
+    .identityMeta {
+        min-width: 0;
+    }
+
+    .centerName {
+        font-size: 17px;
+    }
+
+    .centerPhone {
+        font-size: 12.5px;
+    }
+
+    .tabs {
+        padding: 0 12px;
+        gap: 0;
+    }
+
+    .tabBtn {
+        flex: 1;
+        text-align: center;
+        padding: 12px 8px;
+        font-size: 13px;
+    }
+
+    .viewBody {
+        padding: 4px 16px 18px;
+    }
+
+    .sectionTop {
+        padding-top: 12px;
+        gap: 10px;
+        flex-wrap: nowrap;
+    }
+
+    .sectionSubtitle {
+        flex: 1;
+        min-width: 0;
+        font-size: 12.5px;
+        line-height: 1.35;
+    }
+
+    .fieldRow {
+        padding: 14px 0;
+    }
+
+    .readValue {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    .upiPreview {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+            "icon badge"
+            "text text";
+        align-items: center;
+        gap: 10px 12px;
+        padding: 14px;
+    }
+
+    .upiIconBox {
+        grid-area: icon;
+        width: 40px;
+        height: 40px;
+    }
+
+    .upiPreviewText {
+        grid-area: text;
+        width: 100%;
+    }
+
+    .upiPreviewName {
+        font-size: 14px;
+    }
+
+    .upiPreviewId {
+        font-size: 12.5px;
+    }
+
+    .activeBadge,
+    .inactiveBadge {
+        grid-area: badge;
+        justify-self: end;
+        font-size: 11px;
+        padding: 3px 9px;
+    }
+
+    .editForm {
+        padding: 16px;
+        gap: 16px;
+    }
+
+    .editHeader {
+        gap: 8px;
+    }
+
+    .phonePrefix {
+        padding: 0 12px;
+        font-size: 13px;
+    }
+
+    .hint {
+        font-size: 11.5px;
+        line-height: 1.4;
+    }
+
+    .formFooter {
+        flex-direction: column-reverse;
+        gap: 10px;
+        padding-top: 16px;
+        margin-top: 0;
+    }
+
+    .formFooter > button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 360px) {
+    .tabBtn {
+        font-size: 12px;
+        padding: 11px 6px;
+    }
+
+    .sectionTop {
+        flex-wrap: wrap;
+    }
+}

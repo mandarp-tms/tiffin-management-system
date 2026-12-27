@@ -26,14 +26,28 @@ const NotificationDropdown = () => {
     }
 
     useEffect(() => {
-        fetchNotifications()
+        let isMounted = true
+
+        Promise.all([
+            getNotifications({ page: 1, limit: 10 }),
+            getUnseenCount(),
+        ])
+            .then(([notifsRes, countRes]) => {
+                if (!isMounted) return
+                if (notifsRes.success) setNotifications(notifsRes.data)
+                if (countRes.success) setUnseenCount(countRes.data?.count || 0)
+            })
+            .catch(err => console.error('Failed to fetch notifications', err))
 
         const handleNewNotification = () => {
             fetchNotifications()
         }
 
         window.addEventListener('tms_notification_received', handleNewNotification)
-        return () => window.removeEventListener('tms_notification_received', handleNewNotification)
+        return () => {
+            isMounted = false
+            window.removeEventListener('tms_notification_received', handleNewNotification)
+        }
     }, [])
 
     const handleBellClick = (e) => {
@@ -60,6 +74,13 @@ const NotificationDropdown = () => {
             navigate('/approvals')
         } else if (notif.data?.type === 'TIFFIN_STATUS_UPDATE') {
             navigate('/dashboard')
+        } else if (notif.data?.type === 'PAYMENT_SUBMITTED') {
+            navigate('/payments')
+        } else if (
+            notif.data?.type === 'PAYMENT_CONFIRMED' ||
+            notif.data?.type === 'PAYMENT_REJECTED'
+        ) {
+            navigate('/my-payments')
         }
         
         op.current.hide()

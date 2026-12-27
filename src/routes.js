@@ -12,10 +12,12 @@ export const PATHS = {
     APPROVALS: '/approvals',
     REPORTS: '/reports',
     PRICING: '/pricing',
-    // MY_BILL: '/my-bill',
     MY_PAYMENTS: '/my-payments',
+    BILL_PAYMENT: '/my-payments/pay',
+    CENTER_PAYMENTS: '/payments',
     USERS: '/users',
     TIFFIN_CENTERS: '/tiffin-centers',
+    MY_PROFILE: '/my-profile',
 
     // Dynamic module routes — call as a function to build a real URL
     moduleAdd: (moduleId) => `/module/${moduleId}/add`,
@@ -72,14 +74,14 @@ export const ROUTES = [
         parent: PATHS.DASHBOARD,
         showInNav: true,
     },
-    // {
-    //     path: PATHS.MY_BILL,
-    //     label: 'My Bill',
-    //     icon: 'receipt',
-    //     roles: ['user'],
-    //     parent: PATHS.DASHBOARD,
-    //     showInNav: true,
-    // },
+    {
+        path: PATHS.CENTER_PAYMENTS,
+        label: 'Payments',
+        icon: 'rupee',
+        roles: ['center', 'admin'],
+        parent: PATHS.DASHBOARD,
+        showInNav: true,
+    },
     {
         path: PATHS.MY_PAYMENTS,
         label: 'Transactions',
@@ -87,6 +89,13 @@ export const ROUTES = [
         roles: ['user'],
         parent: PATHS.DASHBOARD,
         showInNav: true,
+    },
+    {
+        path: PATHS.BILL_PAYMENT,
+        label: 'Pay Bill',
+        roles: ['user', 'admin'],
+        parent: PATHS.MY_PAYMENTS,
+        showInNav: false,
     },
     {
         path: PATHS.REPORTS,
@@ -119,6 +128,13 @@ export const ROUTES = [
         roles: ['center'],
         parent: PATHS.DASHBOARD,
         showInNav: true,
+    },
+    {
+        path: PATHS.MY_PROFILE,
+        label: 'My Profile',
+        roles: ['center'],
+        parent: PATHS.DASHBOARD,
+        showInNav: false,
     },
 
     // ── Dynamic module routes ────────────────────────────────────────────────

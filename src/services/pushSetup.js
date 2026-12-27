@@ -1,6 +1,8 @@
 import { messaging, getToken, VAPID_KEY } from "../config/firebase";
 import { registerDevice } from "./deviceService";
 
+let permissionRequestPromise = null;
+
 export function getOrCreateDeviceId() {
   let id = localStorage.getItem("tms_device_id");
   if (!id) {
@@ -10,15 +12,49 @@ export function getOrCreateDeviceId() {
   return id;
 }
 
-export async function setupPushNotifications() {
-  if (!("Notification" in window)) {
+/**
+ * Prompts the browser for notification permission if it has not been decided yet.
+ * Concurrent calls share the same in-flight permission request.
+ */
+export async function requestNotificationPermission() {
+  if (typeof window === "undefined" || !("Notification" in window)) {
     console.warn("This browser does not support desktop notification");
+    return null;
+  }
+
+  if (Notification.permission !== "default") {
+    return Notification.permission;
+  }
+
+  if (!permissionRequestPromise) {
+    permissionRequestPromise = Promise.resolve()
+      .then(() => Notification.requestPermission())
+      .catch((error) => {
+        console.warn("Notification permission request failed:", error);
+        return Notification.permission;
+      })
+      .finally(() => {
+        permissionRequestPromise = null;
+      });
+  }
+
+  return permissionRequestPromise;
+}
+
+export async function setupPushNotifications() {
+  const permission = await requestNotificationPermission();
+  if (permission !== "granted") {
+    if (permission !== null) {
+      console.warn("Notification permission denied");
+    }
     return;
   }
 
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    console.warn("Notification permission denied");
+  if (!messaging || !("serviceWorker" in navigator)) {
+    return;
+  }
+
+  if (!localStorage.getItem("tms_token")) {
     return;
   }
 

@@ -1,50 +1,140 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { getUserStats } from '../services/userService'
 import { getTiffinUsers } from '../services/userService'
-import { getPayment } from '../services/paymentService'
+import { getPaymentInfo } from '../services/paymentService'
 import { ROLES } from '../utils/constants'
 import StatusBadge from '../components/StatusBadge'
 import AppButton from '../components/AppButton'
-import PaymentModal from './PaymentModal'
-import { FaPlus, FaRupeeSign } from 'react-icons/fa'
+import { FaPlus, FaWhatsapp } from 'react-icons/fa'
 import styles from './UsersPage.module.css'
 import { useNavigate } from 'react-router-dom'
-
-const now = new Date()
-const CURRENT_MONTH = now.getMonth() + 1
-const CURRENT_YEAR = now.getFullYear()
-const MONTH_LABEL = now.toLocaleString('en-IN', { month: 'long', year: 'numeric' })
+import {
+    normalizeAndValidateMobile,
+    sendWhatsAppNotification
+} from '../utils/whatsappUtils'
 
 const UsersPage = () => {
     const navigate = useNavigate()
     const { currentUser, isRole } = useAuth()
-    const centerId = currentUser?.centerId || 1
-    const [customers, setCustomers] = useState([])
-    const [loading, setLoading] = useState(true)
-    const [paymentModal, setPaymentModal] = useState(null)
 
-    const fetchCustomers = useCallback(async () => {
-        setLoading(true)
-        try {
-            const data = await getTiffinUsers(centerId)
-            setCustomers(Array.isArray(data) ? data : [])
-        } catch (err) {
-            console.error('Load customers error:', err)
-        } finally {
-            setLoading(false)
-        }
-    }, [centerId])
+    const centerId = currentUser?.centerId || 1
+
+    const isCenter = isRole(ROLES.CENTER)
+    const isAdmin = isRole(ROLES.ADMIN)
+    const canViewCustomers = isCenter || isAdmin
+
+    const [customers, setCustomers] = useState([])
+    const [loading, setLoading] = useState(canViewCustomers)
+    const [notifyingId, setNotifyingId] = useState(null)
 
     useEffect(() => {
-        fetchCustomers()
-    }, [fetchCustomers])
+        if (!canViewCustomers) return
+
+        let isMounted = true
+
+        getTiffinUsers(centerId)
+            .then(data => {
+                if (!isMounted) return
+                setCustomers(Array.isArray(data) ? data : [])
+            })
+            .catch(err => {
+                if (!isMounted) return
+                console.error('Load customers error:', err)
+                setCustomers([])
+            })
+            .finally(() => {
+                if (isMounted) setLoading(false)
+            })
+
+        return () => {
+            isMounted = false
+        }
+    }, [centerId, canViewCustomers])
+
+    const handleNotifyWhatsApp = async (customer) => {
+        const mobile = normalizeAndValidateMobile(customer.phone)
+
+        if (!mobile) return
+
+        // Open immediately to avoid popup blockers.
+        const popup = window.open('', '_blank')
+
+        if (!popup) {
+            alert('Please allow popups for this website to open WhatsApp.')
+            return
+        }
+
+        setNotifyingId(customer.id)
+
+        try {
+            const response = await getPaymentInfo(
+                customer.id,
+                customer.centerId || centerId
+            )
+
+            // Support both direct and nested API response formats.
+            const data = response?.data || response
+
+            const totalPending = Number(
+                data?.total_pending_amount || 0
+            )
+
+            if (totalPending <= 0) {
+                if (!popup.closed) popup.close()
+
+                alert(`${customer.name} has no pending balance.`)
+                return
+            }
+
+            sendWhatsAppNotification(
+                customer.phone,
+                customer.name,
+                totalPending,
+                {
+                    pendingMonths: data?.months || [],
+                    centerName: data?.center?.centerName || '',
+                    popupWindow: popup,
+                }
+            )
+        } catch (err) {
+            if (popup && !popup.closed) popup.close()
+
+            console.error('WhatsApp notification error:', err)
+
+            alert(
+                err?.response?.data?.message ||
+                err?.message ||
+                'Could not fetch bill details for WhatsApp reminder'
+            )
+        } finally {
+            setNotifyingId(null)
+        }
+    }
 
     const statCells = (u) => [
-        { label: 'Total amount', value: `₹${u.total}`, color: '#000000' },
-        { label: 'Tiffins taken', value: u.approved, color: 'var(--text-color)' },
-        { label: 'Pending', value: u.pending, color: '#BA7517' },
-        { label: 'Favourite', value: u.favouriteType ? String(u.favouriteType).charAt(0).toUpperCase() + String(u.favouriteType).slice(1) : '—', color: '#534AB7' },
+        {
+            label: 'Total amount',
+            value: `₹${u.total}`,
+            color: '#000000'
+        },
+        {
+            label: 'Tiffins taken',
+            value: u.approved,
+            color: 'var(--text-color)'
+        },
+        {
+            label: 'Pending',
+            value: u.pending,
+            color: '#BA7517'
+        },
+        {
+            label: 'Favourite',
+            value: u.favouriteType
+                ? String(u.favouriteType).charAt(0).toUpperCase() +
+                String(u.favouriteType).slice(1)
+                : '—',
+            color: '#534AB7'
+        },
     ]
 
     return (
@@ -52,9 +142,12 @@ const UsersPage = () => {
 
             <div className={styles.header}>
                 <div className={styles.sub}>
-                    {loading ? '...' : `${customers.length} active customers`}
+                    {loading
+                        ? '...'
+                        : `${customers.length} active customers`}
                 </div>
-                {isRole(ROLES.CENTER) && (
+
+                {isCenter && (
                     <AppButton
                         label='Add customer'
                         icon={<FaPlus size={12} />}
@@ -65,70 +158,132 @@ const UsersPage = () => {
                 )}
             </div>
 
-            {loading ? (
+            {!canViewCustomers ? (
                 <div style={{
-                    padding: '2rem', textAlign: 'center',
-                    color: 'var(--text-color-secondary)', fontSize: '13px',
+                    padding: '2rem',
+                    textAlign: 'center',
+                    color: 'var(--text-color-secondary)',
+                    fontSize: '13px',
                 }}>
-                    <i className='pi pi-spin pi-spinner' style={{ fontSize: '20px', marginBottom: '8px', display: 'block' }} />
+                    You do not have permission to view this page.
+                </div>
+            ) : loading ? (
+                <div style={{
+                    padding: '2rem',
+                    textAlign: 'center',
+                    color: 'var(--text-color-secondary)',
+                    fontSize: '13px',
+                }}>
+                    <i
+                        className='pi pi-spin pi-spinner'
+                        style={{
+                            fontSize: '20px',
+                            marginBottom: '8px',
+                            display: 'block'
+                        }}
+                    />
                     Loading customers...
+                </div>
+            ) : customers.length === 0 ? (
+                <div style={{
+                    padding: '2rem',
+                    textAlign: 'center',
+                    color: 'var(--text-color-secondary)',
+                    fontSize: '13px',
+                }}>
+                    No customers found.
                 </div>
             ) : (
                 <div className={styles.grid}>
                     {customers.map(u => (
                         <div key={u.id} className={styles.card}>
 
-                            {/* Card header */}
                             <div className={styles.cardHead}>
-                                <div className={styles.avatar}>{u.avatar}</div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                    <div className={styles.name}>{u.name}</div>
-                                    <div className={styles.username}>@{u.username}</div>
+                                <div className={styles.avatar}>
+                                    {u.avatar}
                                 </div>
+
+                                <div style={{
+                                    flex: 1,
+                                    minWidth: 0
+                                }}>
+                                    <div className={styles.name}>
+                                        {u.name}
+                                    </div>
+
+                                    <div className={styles.username}>
+                                        @{u.username}
+                                    </div>
+                                </div>
+
                                 <StatusBadge status='active' />
                             </div>
 
-                            {/* Tiffin stats */}
                             <div className={styles.statsGrid}>
                                 {statCells(u).map((stat, i) => (
                                     <div
                                         key={stat.label}
                                         className={`
-                      ${styles.statCell}
-                      ${i % 2 === 0 ? styles.borderRight : ''}
-                      ${i < 2 ? styles.borderBottom : ''}
-                    `}
+                                            ${styles.statCell}
+                                            ${i % 2 === 0 ? styles.borderRight : ''}
+                                            ${i < 2 ? styles.borderBottom : ''}
+                                        `}
                                     >
-                                        <div className={styles.statCellLabel}>{stat.label}</div>
-                                        <div className={styles.statCellValue} style={{ color: stat.color }}>
+                                        <div className={styles.statCellLabel}>
+                                            {stat.label}
+                                        </div>
+
+                                        <div
+                                            className={styles.statCellValue}
+                                            style={{ color: stat.color }}
+                                        >
                                             {stat.value}
                                         </div>
                                     </div>
                                 ))}
                             </div>
 
-                            {/* Payment section */}
                             <div className={styles.paymentSection}>
                                 <div className={styles.paymentRow}>
                                     <div>
-                                        <div className={styles.paymentLabel}>Overall payment</div>
+                                        <div className={styles.paymentLabel}>
+                                            Overall payment
+                                        </div>
+
                                         <div className={styles.paymentAmounts}>
-                                            <span className={styles.paidAmt}>₹{u.amountPaid} paid</span>
+                                            <span className={styles.paidAmt}>
+                                                ₹{u.amountPaid} paid
+                                            </span>
+
                                             {u.balanceDue > 0 && (
-                                                <span className={styles.balanceAmt}>· ₹{u.balanceDue} due</span>
+                                                <span className={styles.balanceAmt}>
+                                                    · ₹{u.balanceDue} due
+                                                </span>
                                             )}
                                         </div>
                                     </div>
+
                                     <div className={styles.paymentRight}>
-                                        <StatusBadge status={u.payStatus} />
-                                        {isRole(ROLES.CENTER) && (
+                                        {isCenter && (
                                             <AppButton
-                                                label='Record'
-                                                icon={<FaRupeeSign size={11} />}
-                                                variant={u.payStatus === 'paid' ? 'secondary' : 'primary'}
+                                                label='Notify'
+                                                title='Notify via WhatsApp'
+                                                icon={
+                                                    <FaWhatsapp
+                                                        size={14}
+                                                        color='#FFFFFF'
+                                                    />
+                                                }
+                                                variant='primary'
                                                 size='sm'
-                                                onClick={() => setPaymentModal(u)}
-                                                style={{ marginTop: '6px' }}
+                                                loading={notifyingId === u.id}
+                                                disabled={notifyingId !== null}
+                                                onClick={() => handleNotifyWhatsApp(u)}
+                                                style={{
+                                                    backgroundColor: '#25D366',
+                                                    borderColor: '#25D366',
+                                                    color: '#FFFFFF',
+                                                }}
                                             />
                                         )}
                                     </div>
@@ -138,19 +293,6 @@ const UsersPage = () => {
                         </div>
                     ))}
                 </div>
-            )}
-
-            {/* Payment modal */}
-            {paymentModal && (
-                <PaymentModal
-                    customer={paymentModal}
-                    centerId={paymentModal.centerId || centerId}
-                    onClose={() => setPaymentModal(null)}
-                    onSuccess={() => {
-                        setPaymentModal(null)
-                        fetchCustomers()   // ← refresh stats after payment recorded
-                    }}
-                />
             )}
 
         </div>

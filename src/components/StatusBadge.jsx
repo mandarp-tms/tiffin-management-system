@@ -10,6 +10,8 @@ const BADGE_CONFIG = {
     night: { label: '🌙 Night' },
     // payment statuses
     paid: { label: 'Paid' },
+    confirmed: { label: 'Confirmed' },
+    verifying: { label: 'Verifying' },
     partial: { label: 'Partial' },
     unpaid: { label: 'Unpaid' },
 }

@@ -2,15 +2,14 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import clsx from 'clsx'
 import { useAuth } from '../context/AuthContext'
-import { ROLE_LABELS } from '../utils/constants'
-import { ROUTES } from '../routes'
+import { ROLE_LABELS, ROLES } from '../utils/constants'
+import { PATHS, ROUTES } from '../routes'
 import AppIcon from './AppIcon'
-import logo from '../assets/logo.png'
 import styles from './Sidebar.module.css'
 
 
 const DRAWER_ITEMS = [
-    { icon: 'pi pi-user', label: 'My Profile' },
+    { icon: 'pi pi-user', label: 'My Profile', path: PATHS.MY_PROFILE, roles: [ROLES.CENTER] },
     { icon: 'pi pi-bell', label: 'Notifications' },
     { icon: 'pi pi-cog', label: 'Settings' },
     { icon: 'pi pi-question-circle', label: 'Help' },
@@ -24,8 +23,17 @@ const Sidebar = ({ onNavigate }) => {
     const navItems = ROUTES.filter(r => r.showInNav && r.roles?.includes(role))
 
     const [profileOpen, setProfileOpen] = useState(false)
+    const isProfilePage = role === ROLES.CENTER && location.pathname === PATHS.MY_PROFILE
+
+    const isItemAvailable = (item) => Boolean(item.path && (!item.roles || item.roles.includes(role)))
 
     const handleNav = (path) => { navigate(path); if (onNavigate) onNavigate() }
+
+    const handleDrawerItemClick = (item) => {
+        if (!isItemAvailable(item)) return
+        setProfileOpen(false)
+        handleNav(item.path)
+    }
 
     const handleLogout = () => {
         setProfileOpen(false)
@@ -81,13 +89,25 @@ const Sidebar = ({ onNavigate }) => {
                                 <div className={styles.footerRole}>{ROLE_LABELS[role]}</div>
                             </div>
                         </div>
-                        {DRAWER_ITEMS.map(item => (
-                            <div key={item.label} className={styles.drawerItem}>
-                                <i className={item.icon} style={{ fontSize: '14px', color: 'var(--text-color-secondary)', width: '16px' }} />
-                                {item.label}
-                                <span className={styles.comingSoon}>Soon</span>
-                            </div>
-                        ))}
+                        {DRAWER_ITEMS.map(item => {
+                            const available = isItemAvailable(item)
+                            const isActive = available && location.pathname === item.path
+                            return (
+                                <div
+                                    key={item.label}
+                                    className={clsx(
+                                        styles.drawerItem,
+                                        isActive && styles.drawerItemActive,
+                                        !available && styles.drawerItemDisabled,
+                                    )}
+                                    onClick={() => handleDrawerItemClick(item)}
+                                >
+                                    <i className={item.icon} style={{ fontSize: '14px', color: isActive ? 'var(--primary-color)' : 'var(--text-color-secondary)', width: '16px' }} />
+                                    {item.label}
+                                    {!available && <span className={styles.comingSoon}>Soon</span>}
+                                </div>
+                            )
+                        })}
                         <div className={styles.drawerDivider}>
                             <div className={styles.logoutItem} onClick={handleLogout}>
                                 <AppIcon name='logout' size={14} color='#A32D2D' />
@@ -100,13 +120,13 @@ const Sidebar = ({ onNavigate }) => {
 
             {/* Footer */}
             <div
-                className={clsx(styles.footer, profileOpen && styles.open)}
+                className={clsx(styles.footer, profileOpen && styles.open, isProfilePage && styles.footerActive)}
                 onClick={() => setProfileOpen(prev => !prev)}
             >
                 <div className={styles.avatar}>{currentUser?.avatar}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div className={styles.footerName}>{currentUser?.name}</div>
-                    <div className={styles.footerRole}>{ROLE_LABELS[role]}</div>
+                    <div className={styles.footerRole}>{isProfilePage ? 'My Profile' : ROLE_LABELS[role]}</div>
                 </div>
                 <i className={clsx('pi pi-chevron-up', styles.chevron, !profileOpen && styles.rotated)} />
             </div>
