@@ -3,7 +3,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    font-weight: 500;
+    font-weight: 600;
     font-family: inherit;
     border-radius: 8px;
     white-space: nowrap;
@@ -11,6 +11,15 @@
     cursor: pointer;
     transition: opacity 0.15s, filter 0.15s;
     border: 1px solid transparent;
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+@media (max-width: 480px) {
+    .md {
+        padding: 7px 12px;
+        font-size: 13px;
+    }
 }
 
 .btn:hover:not(:disabled) {
@@ -80,6 +89,10 @@
 
 .fullWidth {
     width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    text-align: center;
 }
 
 .spinner {

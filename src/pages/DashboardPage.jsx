@@ -82,6 +82,7 @@ const DashboardPage = () => {
         : isRole(ROLES.CENTER)
             ? [
                 { title: 'Pending approvals', value: dashData.pendingApprovals, subtitle: 'Needs action', icon: 'pi pi-clock', color: '#BA7517' },
+                { title: 'Payment verifications', value: dashData.pendingPaymentVerifications ?? 0, subtitle: 'Awaiting verification', icon: 'pi pi-verified', color: '#1D9E75' },
                 { title: 'Month total', value: `₹${dashData.monthTotal}`, subtitle: monthLabel, icon: 'pi pi-indian-rupee', color: '#534AB7' },
                 { title: 'Customers served', value: dashData.customersServed, subtitle: 'Active customers', icon: 'pi pi-users', color: '#185FA5' },
             ]

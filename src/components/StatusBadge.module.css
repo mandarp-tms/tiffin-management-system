@@ -67,12 +67,12 @@
     color: #2C2C2A;
 }
 
-.paid {
+.paid, .confirmed {
     background: #E1F5EE;
     color: #085041;
 }
 
-.partial {
+.partial, .verifying {
     background: #FAEEDA;
     color: #633806;
 }

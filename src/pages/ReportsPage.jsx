@@ -1,17 +1,13 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Toast } from 'primereact/toast'
 import clsx from 'clsx'
 import AppDataTable from '../components/AppDataTable'
 import AppDropdown from '../components/AppDropdown'
 import StatusBadge from '../components/StatusBadge'
-import AppButton from '../components/AppButton'
 import { getTiffinUsers } from '../services/userService'
-import { getPayment, recordPayment } from '../services/paymentService'
 import { getBillingReport } from '../services/reportService'
-import { ROLES } from '../utils/constants'
 import { formatDate } from '../utils/formatDate'
 import { useAuth } from '../context/AuthContext'
-import { FaRupeeSign, FaTimes } from 'react-icons/fa'
 import TiffinMobileCard from '../components/TiffinMobileCard/TiffinMobileCard'
 import styles from './ReportsPage.module.css'
 
@@ -53,16 +49,9 @@ const COUNT_COLORS = {
     rejected: { bg: '#FCEBEB', color: '#791F1F' },
 }
 
-const PAYMENT_METHODS = [
-    { label: '💵 Cash', value: 'cash' },
-    { label: '📱 UPI', value: 'upi' },
-    { label: '🏦 Bank Transfer', value: 'bank' },
-    { label: '💳 Card', value: 'card' },
-]
-
 const ReportsPage = () => {
     const toast = useRef(null)
-    const { currentUser, isRole } = useAuth()
+    const { currentUser } = useAuth()
     const [reportPage, setReportPage] = useState(1)
     const [reportPagination, setReportPagination] = useState(null)
     const PAGE_SIZE = 10
@@ -73,25 +62,14 @@ const ReportsPage = () => {
     const [month, setMonth] = useState(MONTHS[0].value)
     const [customerFilter, setCustomerFilter] = useState('all')
     const [statusFilter, setStatusFilter] = useState('all')
-    const [showTxModal, setShowTxModal] = useState(false)
 
     // ── Remote data ────────────────────────────────────────
     const [customers, setCustomers] = useState([])
     const [reportData, setReportData] = useState(null)
-    const [paymentInfo, setPaymentInfo] = useState(null)
-    const [reportLoading, setReportLoading] = useState(true)
-    const [paymentLoading, setPaymentLoading] = useState(false)
-    const [submitting, setSubmitting] = useState(false)
+    const [loadedReportKey, setLoadedReportKey] = useState(null)
 
-    // Payment form state
-    const [payAmount, setPayAmount] = useState('')
-    const [payMethod, setPayMethod] = useState('cash')
-    const [payReference, setPayReference] = useState('')
-    const [payNote, setPayNote] = useState('')
-
-    const selectedMonth = MONTHS.find(m => m.value === month) || MONTHS[0]
-    const currentMonth = selectedMonth.month
-    const currentYear = selectedMonth.year
+    const reportKey = `${centerId}|${month}|${customerFilter}|${statusFilter}|${reportPage}`
+    const reportLoading = loadedReportKey !== reportKey
 
     // ── Load customers once ────────────────────────────────
     useEffect(() => {
@@ -101,70 +79,45 @@ const ReportsPage = () => {
     }, [centerId])
 
     // ── Load billing report on filter change ──────────────
-    const fetchReport = useCallback(async () => {
-        setReportLoading(true)
-        try {
-            const data = await getBillingReport({
-                centerId,
-                month,
-                userId: customerFilter !== 'all' ? customerFilter : undefined,
-                status: statusFilter !== 'all' ? statusFilter : undefined,
-                page: reportPage,
-                limit: PAGE_SIZE,
+    useEffect(() => {
+        let isMounted = true
+
+        getBillingReport({
+            centerId,
+            month,
+            userId: customerFilter !== 'all' ? customerFilter : undefined,
+            status: statusFilter !== 'all' ? statusFilter : undefined,
+            page: reportPage,
+            limit: PAGE_SIZE,
+        })
+            .then(data => {
+                if (!isMounted) return
+                if (data?.entries && data?.pagination) {
+                    setReportData(data)
+                    setReportPagination(data.pagination)
+                } else {
+                    setReportData(data)
+                    setReportPagination(null)
+                }
+            })
+            .catch(err => {
+                if (!isMounted) return
+                console.error('Billing report error:', err)
+                toast.current?.show({ severity: 'error', summary: 'Failed to load report', life: 3000 })
+            })
+            .finally(() => {
+                if (isMounted) setLoadedReportKey(reportKey)
             })
 
-            if (data?.entries && data?.pagination) {
-                setReportData(data)
-                setReportPagination(data.pagination)
-            } else {
-                setReportData(data)
-                setReportPagination(null)
-            }
-        } catch (err) {
-            console.error('Billing report error:', err)
-            toast.current?.show({ severity: 'error', summary: 'Failed to load report', life: 3000 })
-        } finally {
-            setReportLoading(false)
+        return () => {
+            isMounted = false
         }
-    }, [centerId, month, customerFilter, statusFilter, reportPage])
-    useEffect(() => { fetchReport() }, [fetchReport])
-
-    // ── Load payment info when customer selected ──────────
-    const fetchPaymentInfo = useCallback(async () => {
-        if (customerFilter === 'all') {
-            setPaymentInfo(null)
-            return
-        }
-        const customer = customers.find(u => u.id === customerFilter)
-        if (!customer) return
-
-        setPaymentLoading(true)
-        try {
-            const cid = customer.centerId || centerId
-            const existing = await getPayment(customer.id, cid, currentMonth, currentYear)
-            const totalDue = reportData?.customerTotals?.find(c => c.userId === customer.id)?.total || 0
-            const amountPaid = parseFloat(existing?.amountPaid || 0)
-            const balanceDue = Math.max(0, totalDue - amountPaid)
-            const status = amountPaid === 0 ? 'unpaid' : balanceDue <= 0 ? 'paid' : 'partial'
-
-            setPaymentInfo({ totalDue, amountPaid, balanceDue, status, existing, centerId: cid })
-        } catch (err) {
-            console.error('Load payment error:', err)
-        } finally {
-            setPaymentLoading(false)
-        }
-    }, [customerFilter, customers, currentMonth, currentYear, reportData])
-
-    useEffect(() => { fetchPaymentInfo() }, [fetchPaymentInfo])
+    }, [centerId, month, customerFilter, statusFilter, reportPage, reportKey])
 
     // ── Customer change ────────────────────────────────────
     const handleCustomerChange = (val) => {
         setCustomerFilter(val)
         setReportPage(1)
-        setPayAmount('')
-        setPayReference('')
-        setPayNote('')
-        setPaymentInfo(null)
     }
 
     // ── Derived from reportData ────────────────────────────
@@ -173,65 +126,10 @@ const ReportsPage = () => {
     const grandTotal = reportData?.grandTotal || 0
     const statusCounts = reportData?.statusCounts || { all: 0, approved: 0, pending: 0, rejected: 0 }
 
-    const selectedCustomer = customerFilter !== 'all'
-        ? customers.find(u => u.id === customerFilter) || null
-        : null
-
     const customerOptions = [
         { label: 'All customers', value: 'all' },
         ...customers.map(u => ({ label: u.name, value: u.id })),
     ]
-
-    // ── Record payment ─────────────────────────────────────
-    const handleRecordPayment = async () => {
-        const amt = parseFloat(payAmount)
-        if (!amt || amt <= 0) {
-            toast.current.show({ severity: 'warn', summary: 'Enter a valid amount', life: 2000 })
-            return
-        }
-        if (paymentInfo && amt > paymentInfo.balanceDue) {
-            toast.current.show({
-                severity: 'warn',
-                summary: `Amount exceeds balance due ₹${paymentInfo.balanceDue}`,
-                life: 2500,
-            })
-            return
-        }
-        setSubmitting(true)
-        try {
-            await recordPayment({
-                userId: selectedCustomer.id,
-                centerId: paymentInfo.centerId,
-                month: currentMonth,
-                year: currentYear,
-                amount: amt,
-                method: payMethod,
-                reference: payReference,
-                note: payNote,
-            })
-            toast.current.show({
-                severity: 'success',
-                summary: 'Payment recorded',
-                detail: `₹${amt} recorded for ${selectedCustomer.name}`,
-                life: 2500,
-            })
-            setPayAmount('')
-            setPayReference('')
-            setPayNote('')
-            // Refresh both report and payment info
-            fetchReport()
-            fetchPaymentInfo()
-        } catch (err) {
-            toast.current.show({
-                severity: 'error',
-                summary: 'Payment failed',
-                detail: err?.message || 'Could not record payment',
-                life: 3000,
-            })
-        } finally {
-            setSubmitting(false)
-        }
-    }
 
     // ── Table columns ──────────────────────────────────────
     const columns = [
@@ -331,202 +229,6 @@ const ReportsPage = () => {
                 </div>
             )}
 
-            {/* ── Payment section ──────────────────────────────── */}
-            {(isRole(ROLES.CENTER) || isRole(ROLES.ADMIN)) && (
-                <div className={styles.paymentSection}>
-                    <div className={styles.paymentSectionHead}>
-                        <div className={styles.paymentSectionTitle}>Payment tracking</div>
-                        <div className={styles.paymentSectionSub}>
-                            {selectedCustomer
-                                ? `Showing payment details for ${selectedCustomer.name} — ${selectedMonth?.label}`
-                                : 'Select a specific customer above to view and record payments'}
-                        </div>
-                    </div>
-
-                    {/* No customer selected */}
-                    {!selectedCustomer && (
-                        <div className={styles.paymentEmpty}>
-                            <i className='pi pi-arrow-up' style={{ marginRight: '6px' }} />
-                            Select a customer from the Customer dropdown above to view their payment details
-                        </div>
-                    )}
-
-                    {/* Payment details */}
-                    {selectedCustomer && (
-                        <div className={styles.paymentDetails}>
-                            {paymentLoading ? (
-                                <div style={{ padding: '1rem', textAlign: 'center', fontSize: '13px', color: 'var(--text-color-secondary)' }}>
-                                    Loading payment details...
-                                </div>
-                            ) : paymentInfo && (
-                                <>
-                                    {/* Balance overview */}
-                                    <div className={styles.balanceGrid}>
-                                        <div className={styles.balanceCard}>
-                                            <div className={styles.balanceLabel}>Total due</div>
-                                            <div className={styles.balanceValue}>₹{paymentInfo.totalDue}</div>
-                                            <div className={styles.balanceSub}>From approved tiffins</div>
-                                        </div>
-                                        <div className={styles.balanceCard}>
-                                            <div className={styles.balanceLabel}>Amount paid</div>
-                                            <div className={clsx(styles.balanceValue, styles.green)}>₹{paymentInfo.amountPaid}</div>
-                                            <div className={styles.balanceSub}>
-                                                {paymentInfo.existing?.transactions?.length || 0} transaction{paymentInfo.existing?.transactions?.length !== 1 ? 's' : ''}
-                                            </div>
-                                        </div>
-                                        <div className={styles.balanceCard}>
-                                            <div className={styles.balanceLabel}>Remaining to pay</div>
-                                            <div className={clsx(styles.balanceValue, paymentInfo.balanceDue > 0 ? styles.red : styles.green)}>
-                                                ₹{paymentInfo.balanceDue}
-                                            </div>
-                                            <div className={styles.balanceSub}>
-                                                {paymentInfo.balanceDue === 0 ? 'Fully settled' : 'Outstanding'}
-                                            </div>
-                                        </div>
-                                        <div className={styles.balanceCard}>
-                                            <div className={styles.balanceLabel}>Status</div>
-                                            <div style={{ marginTop: '6px' }}>
-                                                <StatusBadge status={paymentInfo.status} />
-                                            </div>
-                                            <div className={styles.balanceSub} style={{ marginTop: '4px' }}>
-                                                {paymentInfo.status === 'paid'
-                                                    ? 'Fully paid'
-                                                    : paymentInfo.status === 'partial'
-                                                        ? `${Math.round((paymentInfo.amountPaid / paymentInfo.totalDue) * 100)}% paid`
-                                                        : 'No payment yet'}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Progress bar */}
-                                    {paymentInfo.totalDue > 0 && (
-                                        <div className={styles.progressWrap}>
-                                            <div className={styles.progressBar}>
-                                                <div
-                                                    className={styles.progressFill}
-                                                    style={{
-                                                        width: `${Math.min(100, Math.round((paymentInfo.amountPaid / paymentInfo.totalDue) * 100))}%`,
-                                                        background: paymentInfo.balanceDue === 0 ? '#1D9E75' : '#BA7517',
-                                                    }}
-                                                />
-                                            </div>
-                                            <div className={styles.progressLabel}>
-                                                {Math.min(100, Math.round((paymentInfo.amountPaid / paymentInfo.totalDue) * 100))}% paid
-                                                {paymentInfo.balanceDue > 0 && ` · ₹${paymentInfo.balanceDue} remaining`}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* View history button */}
-                                    {paymentInfo.existing?.transactions?.length > 0 && (
-                                        <div className={styles.txHistoryRow}>
-                                            <div className={styles.txHistorySummary}>
-                                                <span className={styles.txCount}>
-                                                    {paymentInfo.existing.transactions.length} transaction{paymentInfo.existing.transactions.length !== 1 ? 's' : ''} recorded
-                                                </span>
-                                                <span className={styles.txLastDate}>
-                                                    · Last payment: {new Date(paymentInfo.existing.paidAt).toLocaleDateString('en-IN', {
-                                                        day: '2-digit', month: 'short', year: 'numeric',
-                                                    })}
-                                                </span>
-                                            </div>
-                                            <AppButton
-                                                label='View history'
-                                                icon={<i className='pi pi-history' />}
-                                                variant='secondary'
-                                                size='sm'
-                                                onClick={() => setShowTxModal(true)}
-                                            />
-                                        </div>
-                                    )}
-
-                                    {/* Record form */}
-                                    {isRole(ROLES.CENTER) && paymentInfo.balanceDue > 0 && (
-                                        <div className={styles.recordForm}>
-                                            <div className={styles.recordFormTitle}>
-                                                Record new payment for {selectedCustomer.name}
-                                            </div>
-                                            <div className={styles.recordFormGrid}>
-                                                <div className={styles.recordFormGroup}>
-                                                    <label className={styles.recordLabel}>Amount (max ₹{paymentInfo.balanceDue})</label>
-                                                    <div className={styles.amountInput}>
-                                                        <span className={styles.rupee}>₹</span>
-                                                        <input
-                                                            type='number'
-                                                            className={styles.amountField}
-                                                            placeholder={`1 – ${paymentInfo.balanceDue}`}
-                                                            value={payAmount}
-                                                            min={1}
-                                                            max={paymentInfo.balanceDue}
-                                                            onChange={e => setPayAmount(e.target.value)}
-                                                        />
-                                                        <button
-                                                            className={styles.fullBtn}
-                                                            onClick={() => setPayAmount(String(paymentInfo.balanceDue))}
-                                                        >
-                                                            Full ₹{paymentInfo.balanceDue}
-                                                        </button>
-                                                    </div>
-                                                </div>
-
-                                                <div className={styles.recordFormGroup}>
-                                                    <AppDropdown
-                                                        label='Payment method'
-                                                        value={payMethod}
-                                                        options={PAYMENT_METHODS}
-                                                        onChange={e => setPayMethod(e.value)}
-                                                    />
-                                                </div>
-
-                                                {(payMethod === 'upi' || payMethod === 'bank') && (
-                                                    <div className={styles.recordFormGroup}>
-                                                        <label className={styles.recordLabel}>Reference / Transaction ID</label>
-                                                        <input
-                                                            type='text'
-                                                            className={styles.textInput}
-                                                            placeholder='e.g. UPI123456789'
-                                                            value={payReference}
-                                                            onChange={e => setPayReference(e.target.value)}
-                                                        />
-                                                    </div>
-                                                )}
-
-                                                <div className={styles.recordFormGroup}>
-                                                    <label className={styles.recordLabel}>Note (optional)</label>
-                                                    <input
-                                                        type='text'
-                                                        className={styles.textInput}
-                                                        placeholder='e.g. Second installment'
-                                                        value={payNote}
-                                                        onChange={e => setPayNote(e.target.value)}
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className={styles.recordFormActions}>
-                                                <AppButton
-                                                    label={submitting ? 'Recording...' : `Record ₹${payAmount || '0'} payment`}
-                                                    icon={<FaRupeeSign size={12} />}
-                                                    variant='primary'
-                                                    disabled={submitting}
-                                                    onClick={handleRecordPayment}
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Fully paid */}
-                                    {(paymentInfo.balanceDue <= 0 && paymentInfo.status === 'paid') && (
-                                        <div className={styles.paidBanner}>
-                                            ✅ {selectedCustomer.name} has fully paid for {selectedMonth?.label}
-                                        </div>
-                                    )}
-                                </>
-                            )}
-                        </div>
-                    )}
-                </div>
-            )}
-
             {/* ── Detailed log table ──────────────────────────── */}
             <div className={styles.tableCard}>
                 <div className={styles.tableHead}>
@@ -546,71 +248,6 @@ const ReportsPage = () => {
                     renderMobileCard={(row) => <TiffinMobileCard row={row} />}
                 />
             </div>
-
-            {/* ── Transaction history modal ────────────────────── */}
-            {showTxModal && paymentInfo?.existing?.transactions && (
-                <div className={styles.txModalOverlay} onClick={() => setShowTxModal(false)}>
-                    <div className={styles.txModal} onClick={e => e.stopPropagation()}>
-                        <div className={styles.txModalHeader}>
-                            <div>
-                                <div className={styles.txModalTitle}>
-                                    Transaction history — {selectedCustomer?.name}
-                                </div>
-                                <div className={styles.txModalSub}>
-                                    {selectedMonth?.label} · {paymentInfo.existing.transactions.length} transaction{paymentInfo.existing.transactions.length !== 1 ? 's' : ''}
-                                </div>
-                            </div>
-                            <div className={styles.txModalClose} onClick={() => setShowTxModal(false)}>
-                                <FaTimes size={15} color='var(--text-color-secondary)' />
-                            </div>
-                        </div>
-
-                        <div className={styles.txModalSummary}>
-                            <div className={styles.txModalSummaryCard}>
-                                <div className={styles.txModalSummaryLabel}>Total due</div>
-                                <div className={styles.txModalSummaryValue}>₹{paymentInfo.totalDue}</div>
-                            </div>
-                            <div className={styles.txModalSummaryCard}>
-                                <div className={styles.txModalSummaryLabel}>Total paid</div>
-                                <div className={clsx(styles.txModalSummaryValue, styles.green)}>₹{paymentInfo.amountPaid}</div>
-                            </div>
-                            <div className={styles.txModalSummaryCard}>
-                                <div className={styles.txModalSummaryLabel}>Remaining</div>
-                                <div className={clsx(styles.txModalSummaryValue, paymentInfo.balanceDue > 0 ? styles.red : styles.green)}>
-                                    ₹{paymentInfo.balanceDue}
-                                </div>
-                            </div>
-                            <div className={styles.txModalSummaryCard}>
-                                <div className={styles.txModalSummaryLabel}>Status</div>
-                                <div style={{ marginTop: '6px' }}>
-                                    <StatusBadge status={paymentInfo.status} />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className={styles.txModalTable}>
-                            <AppDataTable
-                                columns={[
-                                    { header: '#', body: (row, idx) => <span className={styles.txSerial}>{idx + 1}</span>, width: '40px', align: 'center' },
-                                    { header: 'Amount', body: row => <span className={styles.txTableAmount}>₹{row.amount}</span> },
-                                    { header: 'Method', body: row => <span className={styles.txTableMethod}>{row.method?.charAt(0).toUpperCase() + row.method?.slice(1)}</span> },
-                                    { header: 'Reference', body: row => <span className={styles.txTableRef}>{row.reference || '—'}</span> },
-                                    { header: 'Note', body: row => <span className={styles.txTableNote}>{row.note || '—'}</span> },
-                                    { header: 'Date', body: row => <span style={{ whiteSpace: 'nowrap' }}>{new Date(row.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>, noWrap: true },
-                                    { header: 'Recorded by', body: row => <span className={styles.txTableBy}>{row.recordedByName || row.recordedBy || '—'}</span>, noWrap: true },
-                                ]}
-                                data={paymentInfo.existing.transactions}
-                                emptyMessage='No transactions found.'
-                                pageSize={10}
-                            />
-                        </div>
-
-                        <div className={styles.txModalFooter}>
-                            <AppButton label='Close' variant='secondary' onClick={() => setShowTxModal(false)} />
-                        </div>
-                    </div>
-                </div>
-            )}
 
         </div>
     )

@@ -103,6 +103,14 @@
     background: var(--surface-ground);
 }
 
+.footerActive {
+    background: #e8f7f3;
+}
+
+.footerActive:hover {
+    background: #dff4ec;
+}
+
 .avatar {
     width: 34px;
     height: 34px;
@@ -179,6 +187,24 @@
 
 .drawerItem:hover {
     background: var(--surface-ground);
+}
+
+.drawerItemActive {
+    background: #e8f7f3;
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+.drawerItemActive:hover {
+    background: #dff4ec;
+}
+
+.drawerItemDisabled {
+    cursor: default;
+}
+
+.drawerItemDisabled:hover {
+    background: transparent;
 }
 
 .comingSoon {

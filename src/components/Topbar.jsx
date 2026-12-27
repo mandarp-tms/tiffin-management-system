@@ -12,9 +12,11 @@ const PAGE_TITLES = {
     '/approvals': 'Approvals',
     '/reports': 'Reports',
     '/pricing': 'Pricing',
-    '/my-bill': 'My Bill',
+    '/my-payments': 'Transactions',
+    '/my-payments/pay': 'Pay Bill',
     '/users': 'Customers',
     '/tiffin-centers': 'Tiffin Centers',
+    '/my-profile': 'My Profile',
 }
 
 const Topbar = ({ onHamburgerClick, isMobile }) => {

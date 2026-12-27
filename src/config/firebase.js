@@ -11,7 +11,14 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const messaging = getMessaging(app);
+let messaging = null;
+try {
+  if (typeof window !== "undefined") {
+    messaging = getMessaging(app);
+  }
+} catch (error) {
+  console.warn("Firebase messaging is not supported in this browser:", error);
+}
 
 // Update this with your actual VAPID public key from Firebase Console
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
