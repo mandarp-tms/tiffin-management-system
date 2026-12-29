@@ -22,7 +22,7 @@ export const sendWhatsAppNotification = (
     {
         pendingMonths = [],
         centerName = '',
-        paymentUrl = `${APP_BASE_URL}/my-payments`,
+        paymentUrl = `${APP_BASE_URL}/my-payments/pay`,
         popupWindow = null,
     } = {}
 ) => {

@@ -11,6 +11,18 @@
     overflow: hidden;
 }
 
+.clickable {
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.clickable:hover,
+.clickable:focus-visible {
+    border-color: var(--primary-color, #1D9E75);
+    background: var(--surface-hover, var(--surface-ground));
+    outline: none;
+}
+
 .header {
     display: flex;
     align-items: center;
