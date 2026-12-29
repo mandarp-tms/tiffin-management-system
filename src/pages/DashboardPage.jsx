@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import StatCard from '../components/StatCard'
 import StatusBadge from '../components/StatusBadge'
 import { getDashboard, getCustomerHistory, getCenterTypeBreakdown } from '../services/reportService'
 import { ROLES } from '../utils/constants'
+import { PATHS } from '../routes'
 import CustomerHistoryChart from '../components/CustomerHistoryChart'
 import CenterTypeBreakdownChart from '../components/CenterTypeBreakdownChart'
 import styles from './DashboardPage.module.css'
@@ -15,6 +17,7 @@ const getCurrentMonthParam = () =>
     new Date().toISOString().slice(0, 7)
 
 const DashboardPage = () => {
+    const navigate = useNavigate()
     const { currentUser, isRole } = useAuth()
 
     const [dashData, setDashData] = useState(null)
@@ -75,16 +78,16 @@ const DashboardPage = () => {
     const stats = !dashData ? [] : isRole(ROLES.ADMIN)
         ? [
             { title: `Total tiffins (${monthLabel})`, value: dashData.totalTiffins, subtitle: 'Approved entries', icon: 'pi pi-shopping-bag', color: '#1D9E75' },
-            { title: 'Pending approvals', value: dashData.pendingApprovals, subtitle: 'Awaiting review', icon: 'pi pi-clock', color: '#BA7517' },
+            { title: 'Pending approvals', value: dashData.pendingApprovals, subtitle: 'Awaiting review', icon: 'pi pi-clock', color: '#BA7517', path: PATHS.APPROVALS },
             { title: 'Total billing', value: `₹${dashData.totalBilling}`, subtitle: monthLabel, icon: 'pi pi-indian-rupee', color: '#534AB7' },
             { title: 'Active customers', value: dashData.activeCustomers, subtitle: 'Registered users', icon: 'pi pi-users', color: '#185FA5' },
         ]
         : isRole(ROLES.CENTER)
             ? [
-                { title: 'Pending approvals', value: dashData.pendingApprovals, subtitle: 'Needs action', icon: 'pi pi-clock', color: '#BA7517' },
-                { title: 'Payment verifications', value: dashData.pendingPaymentVerifications ?? 0, subtitle: 'Awaiting verification', icon: 'pi pi-verified', color: '#1D9E75' },
+                { title: 'Pending approvals', value: dashData.pendingApprovals, subtitle: 'Needs action', icon: 'pi pi-clock', color: '#BA7517', path: PATHS.APPROVALS },
+                { title: 'Payment verifications', value: dashData.pendingPaymentVerifications ?? 0, subtitle: 'Awaiting verification', icon: 'pi pi-verified', color: '#1D9E75', path: PATHS.CENTER_PAYMENTS },
                 { title: 'Month total', value: `₹${dashData.monthTotal}`, subtitle: monthLabel, icon: 'pi pi-indian-rupee', color: '#534AB7' },
-                { title: 'Customers served', value: dashData.customersServed, subtitle: 'Active customers', icon: 'pi pi-users', color: '#185FA5' },
+                { title: 'Customers served', value: dashData.customersServed, subtitle: 'Active customers', icon: 'pi pi-users', color: '#185FA5', path: PATHS.USERS },
             ]
             : [
                 { title: `My tiffins (${monthLabel})`, value: dashData.myTiffins, subtitle: 'Approved entries', icon: 'pi pi-shopping-bag', color: '#1D9E75' },
@@ -110,7 +113,8 @@ const DashboardPage = () => {
                     ? [1, 2, 3, 4].map(i => <div key={i} className={styles.skeletonCard} />)
                     : stats.map((s, i) => (
                         <StatCard key={i} title={s.title} value={s.value}
-                            subtitle={s.subtitle} icon={s.icon} color={s.color} />
+                            subtitle={s.subtitle} icon={s.icon} color={s.color}
+                            onClick={s.path ? () => navigate(s.path) : undefined} />
                     ))
                 }
             </div>
